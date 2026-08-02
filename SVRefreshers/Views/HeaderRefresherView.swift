@@ -8,38 +8,17 @@
 import UIKit
 
 public class HeaderRefresherView: BaseRefresherView {
-    
-    private var insetsObservation: NSKeyValueObservation!
-    
-    public override func didMoveToSuperview() {
-        super.didMoveToSuperview()
-        var isFixing = false
-        insetsObservation = scrollView?.observe(\.contentInset,
-                                                options: [.new],
-                                                changeHandler: { [weak self] view, changes in
-                                                    guard
-                                                        let self = self,
-                                                        !isFixing,
-                                                        let newValue = changes.newValue?.top,
-                                                        let oldValue = changes.oldValue?.top,
-                                                        newValue != oldValue,
-                                                        self.isExecuting == true
-                                                    else { return }
-                                                    
-                                                    isFixing = true
-                                                    
-                                                    let height = self.animator.execute + self.insets.top + self.insets.bottom
-                                                    
-                                                    self.scrollView?.contentInset.top = newValue + height
-                                                    
-                                                    isFixing = false
-                                                })
-    }
 
-    
+    private var pendingEnd = false
+
     override func scrollViewDidScroll(to offset: CGPoint) {
         guard let scrollView = scrollView else { return }
-        
+
+        if pendingEnd, !scrollView.isTracking {
+            pendingEnd = false
+            endAnimated()
+        }
+
         let offsets = scrollView.adjustedContentInset.top + offset.y
         
         willTrigger = offsets < -animator.trigger - 5 && scrollView.isDragging
@@ -87,7 +66,12 @@ public class HeaderRefresherView: BaseRefresherView {
     
     private func endAnimated() {
         guard let scrollView = scrollView, isExecuting else { return }
-        
+
+        guard !scrollView.isTracking else {
+            pendingEnd = true
+            return
+        }
+
         animator.refreshWillEnd(view: self)
         scrollView.layoutIfNeeded()
         
@@ -100,12 +84,19 @@ public class HeaderRefresherView: BaseRefresherView {
     
     override func end() {
         guard let scrollView = scrollView, isExecuting else { return }
-        
-        
+
         let height = animator.execute + insets.top + insets.bottom
+        // restOffset — точка покоя после снятия инсета; явная запись offset убивает
+        // незавершённый bounce UIKit, чтобы он не конфликтовал с анимацией схлопывания
+        let restOffset = -(scrollView.adjustedContentInset.top - height)
+        let isOverscrolled = scrollView.contentOffset.y < restOffset
+
         scrollView.contentInset.top -= height
+        if isOverscrolled, !scrollView.isTracking {
+            scrollView.contentOffset.y = restOffset
+        }
         scrollView.layoutIfNeeded()
-        
+
         isExecuting = false
     }
 }
