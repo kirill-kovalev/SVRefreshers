@@ -8,35 +8,7 @@
 import UIKit
 
 public class FooterRefresherView: BaseRefresherView {
-    
-    private var insetsObservation: NSKeyValueObservation!
-    
-    public override func didMoveToSuperview() {
-        super.didMoveToSuperview()
-        var isFixing = false
-        insetsObservation = scrollView?.observe(\.contentInset,
-                                                options: [.new],
-                                                changeHandler: { [weak self] view, changes in
-                                                    guard
-                                                        let self = self,
-                                                        !isFixing,
-                                                        let newValue = changes.newValue?.bottom,
-                                                        let oldValue = changes.oldValue?.bottom,
-                                                        newValue != oldValue,
-                                                        self.isExecuting == true
-                                                    else { return }
-                                                    
-                                                    isFixing = true
-                                                    
-                                                    let height = self.animator.execute + self.insets.top + self.insets.bottom
-                                                    
-                                                    self.scrollView?.contentInset.bottom = newValue + height
-                                                    
-                                                    isFixing = false
-                                                })
-    }
 
-    
     override func scrollViewDidScroll(to offset: CGPoint) {
         guard let scrollView = scrollView else { return }
         
