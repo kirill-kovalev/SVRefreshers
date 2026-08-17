@@ -17,6 +17,11 @@ let package = Package(
         .target(
             name: "SVRefreshers",
             path: "SVRefreshers"
+        ),
+        .testTarget(
+            name: "SVRefreshersTests",
+            dependencies: ["SVRefreshers"],
+            path: "Tests/SVRefreshersTests"
         )
     ]
 )

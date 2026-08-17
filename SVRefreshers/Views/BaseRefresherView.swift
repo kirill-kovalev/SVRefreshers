@@ -67,14 +67,21 @@ public class BaseRefresherView: UIView {
     }
     
     private var observation: NSKeyValueObservation!
-    
+
+    // scrollViewDidScroll triggers layout which may change contentOffset again;
+    // without this guard the KVO handler recurses until stack overflow (iOS 26)
+    private var isHandlingScroll = false
+
     public override func didMoveToSuperview() {
         super.didMoveToSuperview()
         observation = scrollView?.observe(\.contentOffset,
                                           options: [.old, .new],
                                           changeHandler: { [weak self] view, changes in
+                                            guard let self = self, !self.isHandlingScroll else { return }
                                             if let newValue = changes.newValue, newValue != changes.oldValue {
-                                                self?.scrollViewDidScroll(to: newValue)
+                                                self.isHandlingScroll = true
+                                                self.scrollViewDidScroll(to: newValue)
+                                                self.isHandlingScroll = false
                                             }
                                           })
         layoutIfNeeded()
