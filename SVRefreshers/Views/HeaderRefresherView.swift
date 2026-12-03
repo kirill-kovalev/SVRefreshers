@@ -85,6 +85,11 @@ public class HeaderRefresherView: BaseRefresherView {
     override func end() {
         guard let scrollView = scrollView, isExecuting else { return }
 
+        // Сбрасываем состояние до записи инсета/offset: синхронный KVO внутри
+        // не должен зайти в end() повторно и вычесть инсет второй раз
+        isExecuting = false
+        pendingEnd = false
+
         let height = animator.execute + insets.top + insets.bottom
         // restOffset — точка покоя после снятия инсета; явная запись offset убивает
         // незавершённый bounce UIKit, чтобы он не конфликтовал с анимацией схлопывания
@@ -96,7 +101,5 @@ public class HeaderRefresherView: BaseRefresherView {
             scrollView.contentOffset.y = restOffset
         }
         scrollView.layoutIfNeeded()
-
-        isExecuting = false
     }
 }
